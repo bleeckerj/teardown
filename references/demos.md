@@ -6,18 +6,21 @@
 | Cessna 337 | Rack-and-pinion actuator and folding gear. | `sims/cessna-shared` |
 | Strandbeest | Jansen linkage and foot path; illustrative wind response. | `sims/strandbeest-shared` |
 | Slider-crank | Adjustable lengths, geometric displacement, and a compact tour. | `sims/slider-crank-shared` |
+| Planetary gearbox | Draggable sun input, ring locking, independently driven ring, and calculated carrier speed. | `sims/planetary-shared` |
 
-Each machine has live and film entry folders sharing the model. `npm run build:demos` builds the gallery at `teardown-out/dist/index.html`. `npm run preview` uses Server Control for a two-hour preview. Inspect the registry first, reuse a suitable instance, and report controls, expiration, and verified loopback and LAN URLs.
+The first four machines have live and film entry folders sharing the model. The planetary gearbox has a live entry folder. `npm run build:demos` builds the gallery at `teardown-out/dist/index.html`. `npm run preview` uses Server Control for a two-hour preview. Inspect the registry first, reuse a suitable instance, and report controls, expiration, and verified loopback and LAN URLs.
 
 - `npm run doctor`: HTML requirements and optional media tools.
 - `npm run doctor -- --video`: require the media toolchain.
 - `npm test`: model, timeline, cue, and failure-handling checks.
 - `npm run test:browser`: offline rendering and desktop/mobile interaction checks.
+- `npm run test:planetary`: gearbox controls, direct input dragging, offline desktop/mobile rendering, live motion, reduced motion, and repeatable frames.
 - `npm run render:sample`: complete slider-crank film with sound.
 
 Representative requests:
 
 - `Use $teardown to explain a slider-crank with adjustable radius and rod length, live displacement, and a cutaway.`
+- `Use $teardown to explain a planetary gearbox. Let me turn the input shaft, lock the ring gear, and see the output speed.`
 - `Show how landing gear retracts, with a gearbox close-up and a pause control.`
 - `Export the slider-crank tour as a 20-second film with procedural sound.`
 

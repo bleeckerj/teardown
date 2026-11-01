@@ -11,6 +11,7 @@
     "build:demos": "node scripts/build-demos.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node scripts/verify-demos.mjs",
+    "test:planetary": "node scripts/verify-planetary.mjs",
     "render:sample": "node scripts/render-sample.mjs",
     "preview": "node scripts/preview.mjs",
     "serve": "node scripts/serve.mjs"

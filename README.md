@@ -2,7 +2,7 @@
 
 A Codex skill for building interactive 3D explainers of mechanical systems. Open a cutaway, isolate a part, change an input, and follow the readouts calculated from the moving mechanism.
 
-Four examples are included: a V8 four-stroke engine, Cessna 337 landing gear, a Strandbeest walking linkage, and an adjustable slider-crank tutorial. Every example has live and film entrypoints. A gallery opens the live demos, and the slider-crank has a complete 20-second reference-film workflow.
+Five examples are included: a V8 four-stroke engine, Cessna 337 landing gear, a Strandbeest walking linkage, an adjustable slider-crank tutorial, and a planetary gearbox. The first four have live and film entrypoints; the planetary gearbox is interactive. A gallery opens the live demos, and the slider-crank has a complete 20-second reference-film workflow.
 
 ## Install
 
@@ -25,6 +25,8 @@ Node 20.10 or newer is required. FFmpeg, FFprobe, and Python support film and so
 
 > Use $teardown to build an adjustable slider-crank with live displacement readings and a cutaway.
 
+> Use $teardown to explain a planetary gearbox. Let me turn the input shaft, lock the ring gear, and see the output speed.
+
 > Show how a mechanical watch escapement works as an interactive 3D mechanism.
 
 > Export the slider-crank tour as a 20-second film with procedural sound.
@@ -38,10 +40,13 @@ npm run build:demos
 npm run preview
 npm test
 npm run test:browser
+npm run test:planetary
 npm run render:sample
 ```
 
 The gallery is `teardown-out/dist/index.html`. Each live and film page bundles Three.js and fonts for offline use. The reference film is `teardown-out/exports/slider-crank.mp4`; edit `sims/slider-crank-shared` to change its source. Rebuild generated output after editing.
+
+Open `teardown-out/dist/planetary-live.html` for the gearbox. Drag the red sun, use the input-angle slider, or step the shaft by 15 degrees. The ring starts locked: a 60 rpm sun produces a 15 rpm blue carrier. Unlock the ring to set a second speed; the “Hold output still” preset uses a 60 rpm sun and a −20 rpm ring. Front and three-quarter views, a lifted carrier, pause, reset, and keyboard controls support examination. Animation plays at quarter speed while readouts show the calculated rates at the selected settings. Edit `sims/planetary-shared` and rebuild with `node sims/build.mjs planetary-live`.
 
 The preview command uses Server Control, agent origin, a two-hour lifetime, and an all-interface listener. Verify the actual loopback and active LAN URLs and page assets before handing it over. Inspect, logs, stop, and restart controls remain available in Server Control.
 
@@ -52,6 +57,8 @@ Generated files are ignored by Git. `teardown.config.json` holds output and prev
 Pure model and timing modules supply geometry, charts, and mechanical sound cues. Canonical JSON timelines supply tour events. Capture detects the rendering interface, checks browser and encoder failures, and probes the resulting video. Mobile controls remain readable below the mechanism. Reduced motion disables automatic touring.
 
 The V8 pressure curve and Strandbeest wind response are illustrative. The slider-crank uses an ideal geometric model with adjustable teaching dimensions.
+
+The planetary gearbox uses the Willis relationship with 24 sun teeth, 24 teeth per planet, and 72 ring teeth. An unlocked ring is a prescribed second input. This kinematic model omits loads, losses, and acceleration. Sources, meshing constraints, and chosen dimensions are in [notes/planetary-gearbox.md](notes/planetary-gearbox.md).
 
 ## Credits
 

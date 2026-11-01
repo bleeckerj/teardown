@@ -1,0 +1,17 @@
+{
+  "photariumImageId": "b1cfe66d-d8da-4714-7cce-f71ab86c4b00",
+  "filename": "JohnDeereScoutSentinelIsolatedClean.png",
+  "dimensions": {
+    "width": 1254,
+    "height": 1254
+  },
+  "originalSHA256": "b1210cd32f1b8241b5da6291e9d2a445fe616630b592894cd3135aa72c977c41",
+  "originalBytes": 1261390,
+  "sourcePreserved": true,
+  "observedLegCount": 2,
+  "storedAltTextCorrection": "Stored source alt text says four legs; the original image shows two.",
+  "markSource": "https://github.com/simple-icons/simple-icons/blob/develop/icons/johndeere.svg",
+  "markBlobSHA": "b8391f450fac5de21c6096e9cbda4e7a3d91754b",
+  "markTreatment": "Published monochrome vector path preserved and colored green/yellow for the service graphics.",
+  "markLicense": "Simple Icons CC0; John Deere trademark remains its owner's."
+}

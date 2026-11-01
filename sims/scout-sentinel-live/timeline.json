@@ -1,0 +1,4 @@
+{"duration":80,"fps":60,"events":[
+  {"t":0,"stage":"Intake"},{"t":10,"stage":"Diagnose"},{"t":20,"stage":"Prepare"},{"t":30,"stage":"Inspect"},
+  {"t":40,"stage":"Remove"},{"t":50,"stage":"Repair"},{"t":60,"stage":"Reassemble"},{"t":70,"stage":"Verify"}
+]}

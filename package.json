@@ -13,6 +13,7 @@
     "test:browser": "node scripts/verify-demos.mjs",
     "test:planetary": "node scripts/verify-planetary.mjs",
     "test:bee": "node scripts/verify-bee.mjs",
+    "test:scout": "node scripts/verify-scout.mjs",
     "render:sample": "node scripts/render-sample.mjs",
     "preview": "node scripts/preview.mjs",
     "serve": "node scripts/serve.mjs"

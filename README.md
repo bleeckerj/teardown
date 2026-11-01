@@ -2,7 +2,7 @@
 
 A Codex skill for building interactive 3D explainers of mechanical systems. Open a cutaway, isolate a part, change an input, and follow the readouts calculated from the moving mechanism.
 
-Six examples are included: a V8 four-stroke engine, Cessna 337 landing gear, a Strandbeest walking linkage, an adjustable slider-crank tutorial, a planetary gearbox, and the Mellis HB-7 robotic bee. The first four have live and film entrypoints; the gearbox and bee are interactive. A gallery opens the live demos, and the slider-crank has a complete 20-second reference-film workflow.
+Seven examples are included: a V8 four-stroke engine, Cessna 337 landing gear, a Strandbeest walking linkage, an adjustable slider-crank tutorial, a planetary gearbox, the Mellis HB-7 robotic bee, and the John Deere Scout-Sentinel service workstation. The first four have live and film entrypoints; the gearbox, bee, and service workstation are interactive. A gallery opens the live demos, and the slider-crank has a complete 20-second reference-film workflow.
 
 ## Install
 
@@ -44,6 +44,7 @@ npm test
 npm run test:browser
 npm run test:planetary
 npm run test:bee
+npm run test:scout
 npm run render:sample
 ```
 
@@ -52,6 +53,8 @@ The gallery is `teardown-out/dist/index.html`. Each live and film page bundles T
 Open `teardown-out/dist/planetary-live.html` for the gearbox. Drag the red sun, use the input-angle slider, or step the shaft by 15 degrees. The ring starts locked: a 60 rpm sun produces a 15 rpm blue carrier. Unlock the ring to set a second speed; the “Hold output still” preset uses a 60 rpm sun and a −20 rpm ring. Front and three-quarter views, a lifted carrier, pause, reset, and keyboard controls support examination. Animation plays at quarter speed while readouts show the calculated rates at the selected settings. Edit `sims/planetary-shared` and rebuild with `node sims/build.mjs planetary-live`.
 
 Open `teardown-out/dist/bee-live.html` for Mellis HB-7. Its four wings and six articulated legs sit between numbered instrument panels. Adjust wingbeat frequency and amplitude, isolate an assembly or individual leg, expose the wing-root drive, separate the shells, and scrub the 24-second flight. Manual interaction takes control from the guided inspection; Resume tour restores it. Playback starts at 0.2×. Edit `sims/bee-shared` and `sims/bee-live/timeline.json`, then rebuild with `node sims/build.mjs bee-live`. Sources, dimensions, the preset flight path, and power estimates are explained in [notes/robotic-bee.md](notes/robotic-bee.md).
+
+Open `teardown-out/dist/scout-sentinel-live.html` for the John Deere Scout-Sentinel service workstation. Nine instrument panels surround a two-legged robot built from the Photarium reference. Scrub the eight-stage inspection, select and isolate 22 assemblies, expose the cylinder section, or use New manual case to work through a supported hold test, ordered removal, seal replacement, reassembly, and verification. Change load, command position, leakage, or the bench settling criterion. A passing verification requires the original test conditions and retains failed results. The complete reference is bundled without cropping. Edit `sims/scout-sentinel-shared` and rebuild with `node sims/build.mjs scout-sentinel-live`. Model assumptions and source details are in [notes/scout-sentinel-service.md](notes/scout-sentinel-service.md); the implementation brief is [prompts/john-deere-scout-sentinel-service.md](prompts/john-deere-scout-sentinel-service.md).
 
 The preview command uses Server Control, agent origin, a two-hour lifetime, and an all-interface listener. Verify the actual loopback and active LAN URLs and page assets before handing it over. Inspect, logs, stop, and restart controls remain available in Server Control.
 

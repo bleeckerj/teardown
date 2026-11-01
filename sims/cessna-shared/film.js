@@ -9,26 +9,10 @@ import {AXIS, E0, G, J, LEG0} from './gear.js';
 import {createCessnaStage} from './stage.js';
 import * as THREE from 'three';
 
-export const SCRIPT = [
-  {t: 0, seq: 'takeoff', view: 'hero'},
-  {t: 2.4, display: 'fuselage'},
-  {t: 5.4, seq: 'landing'},
-  {t: 5.9, view: 'gearbox'},
-  {t: 6.5, display: 'labels'},
-  {t: 8.7, view: 'sidetube'},
-  {t: 10.9, view: 'front'},
-  {t: 11.5, display: 'xray'},
-  {t: 12.7, display: 'labels'},
-  {t: 13.0, seq: 'takeoff'},
-  {t: 13.4, view: 'plan'},
-  {t: 16.2, display: 'exploded'},
-  {t: 17.8, display: 'exploded'},
-  {t: 18.3, view: 'hero'},
-  {t: 18.7, display: 'orbit'},
-  {t: 19.1, seq: 'landing'},
-];
-export const DURATION = 26.2;
-export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'cessna', subtitle: ''}, director: {enabled: false}, watermark: ''};
+import TIMELINE from '../cessna-film/timeline.json' with {type: 'json'};
+export const SCRIPT = TIMELINE.events;
+export const DURATION = TIMELINE.duration;
+export const DEFAULTS = {duration: DURATION, fps: TIMELINE.fps, theme: 'light', hud: {enabled: false, title: 'cessna', subtitle: ''}, director: {enabled: false}, watermark: ''};
 const D2R = Math.PI / 180;
 const smoother = (x) => {
   const u = Math.min(1, Math.max(0, x));

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Teardown"
+  short_description: "Interactive mechanical 3D explainers and cutaways"
+  default_prompt: "Use $teardown to build an interactive mechanism with movable parts, a cutaway, and model-driven readouts."

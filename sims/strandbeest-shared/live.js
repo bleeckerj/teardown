@@ -1,3 +1,4 @@
+import {mountResponsiveConsole, prepareResponsiveStage} from '../kit/responsive.js';
 // SB-10 as a page you drive: the film's console (console.js) over the stage (stage.js), run in real time. The view
 // buttons and keys 1-5, ISOLATE LEG (I), TRACE FEET (T), PAUSE (space), the wind slider, an orbit you drag and a zoom
 // on the wheel. Left alone it plays the film's script as an auto tour with the operator's cursor, looped; a click,
@@ -23,14 +24,14 @@ const ss = (a, b, t) => smoother((t - a) / (b - a));
 const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 const CSS = (top) => `
-html,body{background:#e9e2d6;overflow:hidden}
+html,body{background:#ffffff;overflow:hidden}
 #app{position:absolute!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
 #gl{touch-action:none;cursor:grab}
 #gl.drag{cursor:grabbing}
 .vb{pointer-events:auto;cursor:pointer}
 .vb:hover{filter:brightness(.94)}
 .windhit{position:absolute;pointer-events:auto;cursor:ew-resize}
-.tourchip{position:absolute;left:800px;top:48px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:21px;padding:0 11px;border:1px solid rgba(110,98,78,.55);background:rgba(243,238,227,.92);color:#3a342b;font:700 8.5px Inter,sans-serif;letter-spacing:1.4px;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.tourchip{position:absolute;left:800px;top:48px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:21px;padding:0 11px;border:1px solid rgba(110,98,78,.55);background:rgba(255,255,255,.92);color:#3a342b;font:700 8.5px Inter,sans-serif;letter-spacing:1.4px;white-space:nowrap;cursor:pointer;pointer-events:auto}
 .tourchip i{display:block;width:6px;height:6px;border-radius:50%;background:#d0592a}
 .tourchip.on i{animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{opacity:.15}}
@@ -40,10 +41,11 @@ html,body{background:#e9e2d6;overflow:hidden}
 
 export function runLive() {
   const top = Number(document.body.dataset.top || 0);
+  const app = document.getElementById('app');
+  prepareResponsiveStage(app);
   const style = document.createElement('style');
   style.textContent = CSS(top);
   document.head.appendChild(style);
-  const app = document.getElementById('app');
   const canvas = document.createElement('canvas');
   canvas.id = 'gl';
   app.appendChild(canvas);
@@ -74,9 +76,10 @@ export function runLive() {
   // ------------------------------------------------------------ fit the 1600 x 900 console into the window
   let scale = 1;
   const fit = () => {
-    const h = innerHeight - top;
-    scale = Math.min(innerWidth / W, h / H);
-    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${top + (h - H * scale) / 2}px) scale(${scale})`;
+    const mobile = innerWidth <= 820;
+    const h = mobile ? innerWidth * 0.9 : innerHeight - top;
+    scale = mobile ? innerWidth / 1000 : Math.min(innerWidth / W, h / H);
+    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${mobile ? 0 : top + (h - H * scale) / 2}px) scale(${scale})`;
     st.resize(W, H, clamp((devicePixelRatio || 1) * scale, 0.75, TIERS[tier].pr));
   };
   addEventListener('resize', fit);
@@ -92,7 +95,7 @@ export function runLive() {
   ui.root.appendChild(tourChip);
   const turnNote = document.createElement('div');
   turnNote.className = 'turn';
-  turnNote.textContent = 'Turn your phone sideways for the full console';
+  turnNote.textContent = '';
   document.body.appendChild(turnNote);
   // the wind slider's hit area over its track
   const [kx0, ky] = ui.knobAt(0);
@@ -236,7 +239,7 @@ export function runLive() {
     });
   }
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,button,a,[role=button]')) return;
     const key = e.key.toLowerCase();
     const v = {1: 'cine', 2: 'leg', 3: 'front', 4: 'side', 5: 'top'}[key];
     if (v) ui.btn[v].click();
@@ -295,9 +298,11 @@ export function runLive() {
 
   // ------------------------------------------------------------ the frame
   startTour();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { takeOver(); paused=true; }
   let last = performance.now();
   const perf = {n: 0, sum: 0, slow: 0, age: 0};
   let odd = false;
+    const mobileUpdate=mountResponsiveConsole({title:'Strandbeest / Walking linkage',ui,tourChip,takeOver,startTour,state:()=>({touring:AP.on,paused,view,wind,angle:theta,text:`Wind ${wind.toFixed(1)} m/s · crank ${(theta*180/Math.PI%360).toFixed(1)}° · distance ${dist.toFixed(2)} m`}),setting:{label:'Wind (m/s)',min:0,max:WIND_MAX,step:0.1,value:6,set:v=>{windTarget=v;}}});
   const frame = (now) => {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
@@ -351,7 +356,7 @@ export function runLive() {
         cursor = {...cursor, x: end.x + (cursor.x - end.x) * k, y: end.y + (cursor.y - end.y) * k};
       }
     } else {
-      if (T - lastInput > IDLE) startTour();
+      if (!paused && !matchMedia('(prefers-reduced-motion: reduce)').matches && T - lastInput > IDLE) startTour();
       const rk = Math.max(0, 1 - (T - ring.t) / 0.55);
       cursor = {x: -99, y: -99, press: false, drag: false, ring: rk, ringX: ring.x, ringY: ring.y};
     }
@@ -408,6 +413,7 @@ export function runLive() {
       window.SIM_SHOWN = true;
       dispatchEvent(new Event('simframe'));
     }
+    mobileUpdate(T);
     requestAnimationFrame(frame);
   };
   // every shader compiles at once off the main thread before the first frame (kit/warm.js)

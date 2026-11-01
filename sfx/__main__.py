@@ -5,6 +5,8 @@ import importlib.util
 import inspect
 import json
 import os
+import subprocess
+from pathlib import Path
 import sys
 
 from . import synth
@@ -32,6 +34,7 @@ def main():
     ap = argparse.ArgumentParser(prog="python run_sfx.py", description="Render a cue sheet to a mastered WAV.")
     ap.add_argument("cues", nargs="?", help="cue sheet: a .py file with score(mix, tl)")
     ap.add_argument("--timeline", help="timeline JSON (default: the cue sheet's TIMELINE, else timeline.json)")
+    ap.add_argument("--cues", dest="audio_cues", help="model-derived cue JSON for a custom machine")
     ap.add_argument("--out", help="output WAV (default: the cue sheet's OUT, else teardown-out/<cue>.wav, or $TEARDOWN_OUT)")
     ap.add_argument("--list", action="store_true", help="list sound generators and exit")
     args = ap.parse_args()
@@ -49,6 +52,17 @@ def main():
     out = args.out or getattr(cues, "OUT", os.path.join(os.environ.get("TEARDOWN_OUT", "teardown-out"), f"{stem}.wav"))
     with open(timeline, encoding="utf8") as f:
         tl = json.load(f)
+
+    machine = Path(args.cues).resolve().parent.name.removesuffix("-shared")
+    exporter = Path(__file__).resolve().parent.parent / "scripts" / "audio-cues.mjs"
+    if args.audio_cues:
+        with open(args.audio_cues, encoding="utf8") as cue_file:
+            tl["audioCues"] = json.load(cue_file)["cues"]
+    elif machine in ("v8", "cessna", "strandbeest", "slider-crank"):
+        cue_json = subprocess.check_output(["node", str(exporter), machine], text=True)
+        tl["audioCues"] = json.loads(cue_json)["cues"]
+    else:
+        tl["audioCues"] = []
 
     mix = Mix(tl["duration"], seed=getattr(cues, "SEED", 11))
     cues.score(mix, tl)

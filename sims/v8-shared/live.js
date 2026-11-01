@@ -1,3 +1,4 @@
+import {mountResponsiveConsole, prepareResponsiveStage} from '../kit/responsive.js';
 // The V8 as a page you drive: the film's engine and overlay, run in real time. Camera views, the cutaway (glass,
 // section through the tracked cylinder, solid), the overlays (callouts, charge, arrows, isolate, refraction, charts),
 // the firing order to pick the tracked cylinder, PAUSE and ±15°, the engine speed and playback sliders, an orbit you
@@ -43,10 +44,11 @@ html,body{background:#ecedef;overflow:hidden}
 
 export function runLive() {
   const top = Number(document.body.dataset.top || 0);
+  const app = document.getElementById('app');
+  prepareResponsiveStage(app);
   const style = document.createElement('style');
   style.textContent = CSS(top);
   document.head.appendChild(style);
-  const app = document.getElementById('app');
   const canvas = document.createElement('canvas');
   canvas.id = 'gl';
   app.appendChild(canvas);
@@ -65,9 +67,10 @@ export function runLive() {
   let tier = light ? 2 : 0;
   let scale = 1;
   const fit = () => {
-    const h = innerHeight - top;
-    scale = Math.min(innerWidth / W, h / H);
-    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${top + (h - H * scale) / 2}px) scale(${scale})`;
+    const mobile = innerWidth <= 820;
+    const h = mobile ? innerWidth * 0.9 : innerHeight - top;
+    scale = mobile ? innerWidth / 1000 : Math.min(innerWidth / W, h / H);
+    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${mobile ? 0 : top + (h - H * scale) / 2}px) scale(${scale})`;
     st.resize(W, H, clamp((devicePixelRatio || 1) * scale, 0.75, TIERS[tier].pr));
   };
   const applyTier = () => {
@@ -87,7 +90,7 @@ export function runLive() {
   ui.root.appendChild(tourChip);
   const note = document.createElement('div');
   note.className = 'turn';
-  note.textContent = 'Turn your phone sideways for the full console';
+  note.textContent = '';
   document.body.appendChild(note);
 
   // ------------------------------------------------------------ state
@@ -221,7 +224,7 @@ export function runLive() {
   slider(ui.speedKnob, (k) => (rpmTarget = clamp(k * RPM_MAX, 300, RPM_MAX)));
   slider(ui.playKnob, (k) => (playI = Math.round(k * (PLAYS.length - 1))));
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,button,a,[role=button]')) return;
     const key = e.key.toLowerCase();
     const v = {1: 'hero', 2: 'front', 3: 'side', 4: 'valley', 5: 'cyl'}[key];
     takeOver();
@@ -270,8 +273,10 @@ export function runLive() {
 
   // ------------------------------------------------------------ the frame
   startTour();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { takeOver(); paused=true; }
   let last = performance.now();
   const perf = {n: 0, sum: 0, slow: 0, age: 0};
+    const mobileUpdate=mountResponsiveConsole({title:'V8 / Four-Stroke',ui,tourChip,takeOver,startTour,state:()=>({touring:AP.on,paused,view,angle:th,rpm,text:`${rpm.toFixed(0)} rpm · crank ${(th%720).toFixed(1)}° · cylinder ${cyl} · ${cut}`}),setting:{label:'Engine speed (rpm)',min:300,max:RPM_MAX,step:100,value:700,set:v=>{rpmTarget=v;}}});
   const frame = (now) => {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
@@ -321,7 +326,7 @@ export function runLive() {
         cursor = {...cursor, x: end.x + (cursor.x - end.x) * k, y: end.y + (cursor.y - end.y) * k};
       }
     } else {
-      if (T - lastInput > IDLE) startTour();
+      if (!paused && !matchMedia('(prefers-reduced-motion: reduce)').matches && T - lastInput > IDLE) startTour();
       since = T - viewAt;
       tgt = VIEW_FN[view](since, cyl);
       tgt.az += off.az;
@@ -362,6 +367,7 @@ export function runLive() {
       window.SIM_SHOWN = true;
       dispatchEvent(new Event('simframe'));
     }
+    mobileUpdate(T);
     requestAnimationFrame(frame);
   };
   // every shader compiles at once off the main thread before the first frame (kit/warm.js)

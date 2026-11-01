@@ -1,3 +1,4 @@
+import TIMELINE from '../v8-film/timeline.json' with {type:'json'};
 // V8 · Four-Stroke, the explorer film: the engine (engine.js) on the pale studio (stage.js) under the overlay
 // (console.js). The crank runs at engine speed × playback (1/20: 700 rpm turns 210° a second on screen). An operator
 // isolates cylinder 1, switches the tracking to cylinder 6 from the firing order, looks down the valley, opens the
@@ -8,19 +9,9 @@ import {bankXY, CYL, E, ORDER, psi} from './kin.js';
 import {createV8Stage} from './stage.js';
 
 // the film opens on the whole engine, a slow orbit and a gentle push in for 3.5 s, then a beat every 2.5-3 s
-export const SCRIPT = [
-  {t: 0, cam: 'open'},
-  {t: 3.5, cam: 'cyl'},
-  {t: 6.9, track: 6},
-  {t: 9.7, cam: 'valley'},
-  {t: 12.1, rpm: [700, 2400, 1.4]},
-  {t: 14.7, cam: 'side'},
-  {t: 17.3, cam: 'front'},
-  {t: 19.9, cam: 'hero'},
-  {t: 22.5, track: 1},
-];
-export const DURATION = 26;
-export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'v8d', subtitle: ''}, director: {enabled: false}, watermark: ''};
+import {SCRIPT, DURATION, rpmAt, thetaAt, trackAt} from './timing.js';
+export {SCRIPT, DURATION, rpmAt, thetaAt, trackAt};
+export const DEFAULTS = {duration: DURATION, fps: TIMELINE.fps, theme: 'light', hud: {enabled: false, title: 'v8d', subtitle: ''}, director: {enabled: false}, watermark: ''};
 const D2R = Math.PI / 180;
 const mm = (v) => v * 0.001;
 const smoother = (x) => {
@@ -29,25 +20,6 @@ const smoother = (x) => {
 };
 const ss = (a, b, t) => smoother((t - a) / (b - a));
 const PLAY = 20; // playback divider: 1/20 speed
-
-// ------------------------------------------------------------ engine speed and the crank angle
-const RPM_EV = SCRIPT.find((e) => e.rpm);
-export const rpmAt = (t) => RPM_EV.rpm[0] + (RPM_EV.rpm[1] - RPM_EV.rpm[0]) * ss(RPM_EV.t, RPM_EV.t + RPM_EV.rpm[2], t);
-const DT = 1 / 240;
-const TH = [];
-{
-  let th = 12;
-  for (let t = 0; t <= DURATION + 1; t += DT) {
-    TH.push(th);
-    th += ((rpmAt(t + DT / 2) / 60) * 360 * DT) / PLAY;
-  }
-}
-export const thetaAt = (t) => {
-  const u = Math.max(0, Math.min(TH.length - 2, t / DT));
-  const i = Math.floor(u);
-  return TH[i] + (TH[i + 1] - TH[i]) * (u - i);
-};
-export const trackAt = (t) => SCRIPT.filter((e) => e.track && e.t <= t).pop()?.track ?? 1;
 
 // ------------------------------------------------------------ views, each a function of u (seconds since it came on)
 const cylCentre = (c) => {
@@ -190,7 +162,7 @@ export function makeConsoleFrame(ui, st) {
     ui.update({
       rpm,
       rpmK: rpm / RPM_MAX,
-      playText: live ? live.playText : '1 / 20 SPEED',
+      playText: live ? live.playText : `1 / ${Math.round(1 / TIMELINE.playback)} SPEED`,
       playK: live ? live.playK : 0.33,
       paused: live ? live.paused : false,
       theta: th,

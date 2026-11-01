@@ -1,0 +1,41 @@
+{
+  "duration": 20,
+  "fps": 60,
+  "events": [
+    {
+      "t": 0,
+      "view": "overview",
+      "part": "all",
+      "cutaway": true,
+      "title": "The complete mechanism"
+    },
+    {
+      "t": 4,
+      "view": "crank",
+      "part": "crank",
+      "cutaway": true,
+      "title": "Crank / rotary input"
+    },
+    {
+      "t": 8,
+      "view": "rod",
+      "part": "rod",
+      "cutaway": true,
+      "title": "Connecting rod / fixed length"
+    },
+    {
+      "t": 12,
+      "view": "section",
+      "part": "piston",
+      "cutaway": true,
+      "title": "Piston / straight-line travel"
+    },
+    {
+      "t": 16,
+      "view": "overview",
+      "part": "all",
+      "cutaway": true,
+      "title": "One crank revolution / two strokes"
+    }
+  ]
+}

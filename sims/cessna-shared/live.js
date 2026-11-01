@@ -1,3 +1,4 @@
+import {mountResponsiveConsole, prepareResponsiveStage} from '../kit/responsive.js';
 // The Skymaster gear as a page you drive: the film's gear, runway and console run in real time. TAKEOFF and LANDING
 // start a sequence, the play button pauses it, the timeline scrubs it, SPEED sets its pace; the six views, the six
 // display modes, an orbit you drag and a zoom on the wheel. Left alone it plays the film's script as an auto tour with
@@ -24,14 +25,14 @@ const SPEED = [0.1, 2];
 const speedK = (v) => (v - SPEED[0]) / (SPEED[1] - SPEED[0]);
 
 const CSS = (top) => `
-html,body{background:#f2e6d2;overflow:hidden}
+html,body{background:#ffffff;overflow:hidden}
 #app{position:absolute!important;inset:auto!important;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0}
 #gl{touch-action:none;cursor:grab}
 #gl.drag{cursor:grabbing}
 .bt{pointer-events:auto;cursor:pointer}
 .bt:hover{filter:brightness(.96)}
 .hit{position:absolute;pointer-events:auto;cursor:ew-resize}
-.tourchip{position:absolute;left:800px;top:154px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:22px;padding:0 11px;border:1px solid #eadfcd;border-radius:4px;background:rgba(252,249,244,.95);color:#2a2521;font:700 9px 'JetBrains Mono',monospace;letter-spacing:1.3px;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.tourchip{position:absolute;left:800px;top:154px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:22px;padding:0 11px;border:1px solid #d9e1ec;border-radius:4px;background:rgba(255,255,255,.95);color:#2a2521;font:700 9px 'JetBrains Mono',monospace;letter-spacing:1.3px;white-space:nowrap;cursor:pointer;pointer-events:auto}
 .tourchip i{display:block;width:6px;height:6px;border-radius:50%;background:#e3562a}
 .tourchip.on i{animation:blink 1.2s steps(2) infinite}
 @keyframes blink{50%{opacity:.15}}
@@ -41,10 +42,11 @@ html,body{background:#f2e6d2;overflow:hidden}
 
 export function runLive() {
   const top = Number(document.body.dataset.top || 0);
+  const app = document.getElementById('app');
+  prepareResponsiveStage(app);
   const style = document.createElement('style');
   style.textContent = CSS(top);
   document.head.appendChild(style);
-  const app = document.getElementById('app');
   const canvas = document.createElement('canvas');
   canvas.id = 'gl';
   app.appendChild(canvas);
@@ -63,9 +65,10 @@ export function runLive() {
   let tier = light ? 2 : 0;
   let scale = 1;
   const fit = () => {
-    const h = innerHeight - top;
-    scale = Math.min(innerWidth / W, h / H);
-    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${top + (h - H * scale) / 2}px) scale(${scale})`;
+    const mobile = innerWidth <= 820;
+    const h = mobile ? innerWidth * 0.9 : innerHeight - top;
+    scale = mobile ? innerWidth / 1000 : Math.min(innerWidth / W, h / H);
+    app.style.transform = `translate(${(innerWidth - W * scale) / 2}px, ${mobile ? 0 : top + (h - H * scale) / 2}px) scale(${scale})`;
     st.resize(W, H, clamp((devicePixelRatio || 1) * scale, 0.75, TIERS[tier].pr));
   };
   const applyTier = () => {
@@ -84,7 +87,7 @@ export function runLive() {
   ui.root.appendChild(tourChip);
   const note = document.createElement('div');
   note.className = 'turn';
-  note.textContent = 'Turn your phone sideways for the full console';
+  note.textContent = '';
   document.body.appendChild(note);
 
   // ------------------------------------------------------------ state
@@ -211,7 +214,7 @@ export function runLive() {
   });
   slider(ui.SP.x, ui.SP.w, 824, (k) => (speed = SPEED[0] + k * (SPEED[1] - SPEED[0])));
   addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input,button,a,[role=button]')) return;
     const key = e.key.toLowerCase();
     const v = {1: 'hero', 2: 'front', 3: 'plan', 4: 'top', 5: 'gearbox', 6: 'sidetube'}[key];
     if (v) ui.btn[v].click();
@@ -255,8 +258,11 @@ export function runLive() {
 
   // ------------------------------------------------------------ the frame
   startTour();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { takeOver(); paused=true; }
   let last = performance.now();
   const perf = {n: 0, sum: 0, slow: 0, age: 0};
+  let latestMobileState={touring:true,text:'Loading mechanism'};
+  const mobileUpdate=mountResponsiveConsole({title:'Cessna 337 / Landing gear',ui,tourChip,takeOver,startTour,state:()=>(latestMobileState),setting:{label:'Playback speed',min:0.1,max:2,step:0.1,value:1,set:v=>{speed=v;}}});
   const frame = (now) => {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
@@ -302,7 +308,7 @@ export function runLive() {
         cursor = {...cursor, x: end.x + (cursor.x - end.x) * k, y: end.y + (cursor.y - end.y) * k};
       }
     } else {
-      if (T - lastInput > IDLE) startTour();
+      if (!paused && !matchMedia('(prefers-reduced-motion: reduce)').matches && T - lastInput > IDLE) startTour();
       if (!paused) tau = Math.min(SEQ[seq].dur, tau + dt * speed);
       since = T - viewAt0;
       tgt = VIEW_FN[view](since);
@@ -328,6 +334,7 @@ export function runLive() {
       {...cam, az: cam.az * D2R, el: cam.el * D2R},
     );
     const display = Object.fromEntries(DISPLAY.map((x) => [x, disp[x].on]));
+    latestMobileState={touring:AP.on,paused,view,stroke:m.stroke,text:`${seq} · actuator ${(m.stroke*100).toFixed(1)}% · height ${m.height.toFixed(2)} m`};
     frameConsole(T, {seq, tau, mech: m, roll, view, display, explode, labels: eased('labels', 0.5) * ss(1.1, 1.7, since), cursor, paused: AP.on ? false : paused, speed: AP.on ? 1 : speed, speedK: speedK(AP.on ? 1 : speed)});
     if (tourChip.classList.contains('on') !== AP.on || !tourChip.firstChild) {
       tourChip.classList.toggle('on', AP.on);
@@ -338,6 +345,7 @@ export function runLive() {
       window.SIM_SHOWN = true;
       dispatchEvent(new Event('simframe'));
     }
+    mobileUpdate(T);
     requestAnimationFrame(frame);
   };
   // every shader compiles at once off the main thread before the first frame (kit/warm.js)

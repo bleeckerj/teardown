@@ -2,7 +2,7 @@
 // the mechanism state with its live schematic, the flight panel, the system overview, the sequence switch, the views,
 // the display toggles, the gear operation timeline, floor notes and the labels with leaders into the mechanism.
 // update(s) redraws every live part from the frame's state.
-export const C = {ink: '#2a2521', mute: '#9b8f80', faint: '#d9cdbb', line: '#eadfcd', panel: 'rgba(252,249,244,.95)', or: '#e3562a', green: '#2fa36b', blue: '#3c79a8'};
+export const C = {ink: '#16181b', mute: '#75818f', faint: '#c4d0df', line: '#d9e1ec', panel: 'rgba(255,255,255,.95)', or: '#d6182b', green: '#2fa36b', blue: '#3c79a8'};
 export const VIEWS = ['hero', 'front', 'plan', 'top', 'gearbox', 'sidetube'];
 export const VIEW_LABEL = {hero: 'HERO', front: 'FRONT', plan: 'PLAN', top: 'TOP ¾', gearbox: 'GEARBOX', sidetube: 'SIDE TUBE'};
 export const DISPLAY = ['labels', 'section', 'xray', 'exploded', 'fuselage', 'orbit'];
@@ -16,7 +16,7 @@ const CSS = `
 .ph i{display:block;width:3px;height:13px;background:${C.or}}
 .pn{position:absolute;font:500 9.5px 'JetBrains Mono',monospace;color:${C.mute};letter-spacing:1px}
 .sm{font:500 9px 'JetBrains Mono',monospace;letter-spacing:1.6px;color:${C.mute};text-transform:uppercase;white-space:nowrap}
-.bt{position:absolute;height:21px;padding:0 10px;display:flex;align-items:center;justify-content:center;border:1px solid ${C.faint};border-radius:4px;background:#fffdf9;font:700 9.4px 'JetBrains Mono',monospace;letter-spacing:1.3px;color:${C.ink};white-space:nowrap}
+.bt{position:absolute;height:21px;padding:0 10px;display:flex;align-items:center;justify-content:center;border:1px solid ${C.faint};border-radius:4px;background:#ffffff;font:700 9.4px 'JetBrains Mono',monospace;letter-spacing:1.3px;color:${C.ink};white-space:nowrap}
 .call{position:absolute;white-space:nowrap}
 .call b{display:flex;align-items:center;gap:6px;font:700 9.4px 'JetBrains Mono',monospace;letter-spacing:1.3px;color:${C.ink}}
 .call b i{display:block;width:6px;height:6px;background:${C.or}}
@@ -79,7 +79,7 @@ export function createConsole(app) {
   const bars = ['HEIGHT', 'GEAR', 'STROKE'].map((n, i) => {
     const y = 508 + i * 23;
     add(`<div class="sm" style="position:absolute;left:42px;top:${y}px">${n}</div>`);
-    add(`<div style="position:absolute;left:97px;top:${y + 4}px;width:134px;height:4px;background:#efe6d8;border-radius:2px"></div>`);
+    add(`<div style="position:absolute;left:97px;top:${y + 4}px;width:134px;height:4px;background:#e8edf3;border-radius:2px"></div>`);
     const f = add(`<div style="position:absolute;left:97px;top:${y + 4}px;height:4px;background:${C.or};border-radius:2px"></div>`);
     const v = add(`<div class="mo" style="position:absolute;right:${1600 - 296}px;top:${y - 2}px;font-size:11px;font-weight:600"></div>`);
     return {f, v};
@@ -103,7 +103,7 @@ export function createConsole(app) {
   // ------------------------------------------------------------ 04 sequence, 05 views, 06 display
   const btn = {};
   panel(1313, 353, 258, 82, 'SEQUENCE', '04');
-  add(`<div style="position:absolute;left:1327px;top:390px;width:230px;height:30px;border-radius:5px;background:#efe6d8"></div>`);
+  add(`<div style="position:absolute;left:1327px;top:390px;width:230px;height:30px;border-radius:5px;background:#e8edf3"></div>`);
   btn.takeoff = add(`<div class="bt" style="left:1330px;top:393px;width:112px;height:24px;border:none;background:transparent">TAKEOFF</div>`);
   btn.landing = add(`<div class="bt" style="left:1442px;top:393px;width:112px;height:24px;border:none;background:transparent">LANDING</div>`);
   const btnRow = (keys, labels, x0, y, wmax = 230) => {
@@ -131,13 +131,13 @@ export function createConsole(app) {
   const opPhase = add(`<div class="mo" style="position:absolute;left:506px;width:500px;top:790px;text-align:center;font-size:9.6px;font-weight:700;letter-spacing:1.6px;color:${C.or}"></div>`);
   const opTo = add(`<div class="sm" style="position:absolute;right:${1600 - 1010}px;top:791px"></div>`);
   const TL = {x: 508, w: 504};
-  add(`<div style="position:absolute;left:${TL.x}px;top:820px;width:${TL.w}px;height:3px;background:#efe6d8;border-radius:2px"></div>`);
+  add(`<div style="position:absolute;left:${TL.x}px;top:820px;width:${TL.w}px;height:3px;background:#e8edf3;border-radius:2px"></div>`);
   const tlFill = add(`<div style="position:absolute;left:${TL.x}px;top:820px;height:3px;background:${C.or};border-radius:2px"></div>`);
   const tlKnob = add(`<div style="position:absolute;top:814px;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:#fff;border:2px solid ${C.or};box-sizing:border-box"></div>`);
   const tlTime = add(`<div class="mo" style="position:absolute;left:506px;top:834px;font-size:9.6px;color:${C.mute};letter-spacing:1px"></div>`);
   add(`<div class="sm" style="position:absolute;left:1029px;top:805px">SPEED</div>`);
   const SP = {x: 1031, w: 92};
-  add(`<div style="position:absolute;left:${SP.x}px;top:823px;width:${SP.w}px;height:3px;background:#efe6d8;border-radius:2px"></div>`);
+  add(`<div style="position:absolute;left:${SP.x}px;top:823px;width:${SP.w}px;height:3px;background:#e8edf3;border-radius:2px"></div>`);
   const spFill = add(`<div style="position:absolute;left:${SP.x}px;top:823px;height:3px;background:${C.or};border-radius:2px"></div>`);
   const spKnob = add(`<div style="position:absolute;top:817px;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:#fff;border:2px solid ${C.or};box-sizing:border-box"></div>`);
   const spVal = add(`<div class="mo" style="position:absolute;left:1128px;top:818px;font-size:10px;font-weight:700"></div>`);
@@ -193,10 +193,10 @@ export function createConsole(app) {
         const rx = 92 - d * 52;
         const th = s.stroke * Math.PI;
         let h = `<text x="2" y="10" font-size="7.4" letter-spacing="1" fill="${C.mute}" font-family="JetBrains Mono">ACTUATOR</text>`;
-        h += `<rect x="2" y="18" width="${rx - 8}" height="17" rx="8" fill="#fbf8f2" stroke="${C.ink}" stroke-width="1.2"/>`;
+        h += `<rect x="2" y="18" width="${rx - 8}" height="17" rx="8" fill="#ffffff" stroke="${C.ink}" stroke-width="1.2"/>`;
         h += `<line x1="${rx - 8}" x2="${rx + 2}" y1="26.5" y2="26.5" stroke="${C.ink}" stroke-width="1.6"/><rect x="${rx}" y="14" width="7" height="27" fill="${C.or}"/>`;
         h += `<line x1="0" x2="250" y1="36.5" y2="36.5" stroke="${C.ink}" stroke-width="1"/>`;
-        h += `<rect x="${rx - 70}" y="40" width="96" height="7" fill="#fbf8f2" stroke="${C.ink}" stroke-width="1"/>`;
+        h += `<rect x="${rx - 70}" y="40" width="96" height="7" fill="#ffffff" stroke="${C.ink}" stroke-width="1"/>`;
         for (let i = 0; i < 16; i++) h += `<line x1="${rx - 68 + i * 6}" x2="${rx - 68 + i * 6}" y1="47" y2="51" stroke="${C.ink}" stroke-width=".9"/>`;
         h += `<text x="24" y="72" font-size="7.4" letter-spacing="1" fill="${C.mute}" font-family="JetBrains Mono">RACK</text><text x="134" y="76" font-size="7.4" letter-spacing="1" fill="${C.mute}" font-family="JetBrains Mono">PINION</text>`;
         h += `<g transform="translate(108 70) rotate(${((th * 180) / Math.PI).toFixed(1)})"><circle r="17" fill="none" stroke="${C.ink}" stroke-width="1.1"/>${Array.from({length: 16}, (_, i) => `<line x1="0" y1="-17" x2="0" y2="-20.5" stroke="${C.ink}" stroke-width="1" transform="rotate(${i * 22.5})"/>`).join('')}<path d="M-12 -12L12 12M12 -12L-12 12" stroke="${C.ink}" stroke-width="1"/></g>`;
@@ -242,7 +242,7 @@ export function createConsole(app) {
       }
       // sequence, views, display
       const onBtn = (k, on) => {
-        btn[k].style.background = on ? C.or : '#fffdf9';
+        btn[k].style.background = on ? C.or : '#ffffff';
         btn[k].style.color = on ? '#fff' : C.ink;
         btn[k].style.borderColor = on ? C.or : C.faint;
       };

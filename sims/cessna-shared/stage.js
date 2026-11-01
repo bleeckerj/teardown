@@ -10,7 +10,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {buildGear, GROUND} from './gear.js';
 
 const V3 = THREE.Vector3;
-export const COL = {bg: '#f2e6d2', ground: '#efe0c6', mark: '#d6bf9a', shadow: '#7a5a3a'};
+export const COL = {bg: '#ffffff', ground: '#e8edf3', mark: '#a5b2c2', shadow: '#526173'};
 
 const GROUND_VERT = /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const GROUND_FRAG = /* glsl */ `uniform vec3 uG; uniform vec3 uM; uniform vec3 uBg; uniform float uRoll; uniform vec3 uC; varying vec3 vW;
@@ -123,7 +123,7 @@ export function createCessnaStage({canvas}) {
 
   {
     const env = new THREE.Scene();
-    env.background = new THREE.Color('#e9dcc6');
+    env.background = new THREE.Color('#e4eaf2');
     const box = (w, h, pos, k) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({color: new THREE.Color(1, 0.98, 0.95).multiplyScalar(k), side: THREE.DoubleSide}));
       m.position.copy(pos);
@@ -144,7 +144,7 @@ export function createCessnaStage({canvas}) {
     pm.dispose();
   }
   const SUN_DIR = new V3(-0.35, 0.82, 0.45).normalize();
-  const sun = new THREE.DirectionalLight('#fff6ea', 2.3);
+  const sun = new THREE.DirectionalLight('#ffffff', 2.3);
   sun.castShadow = true;
   const EXT = 1.6;
   Object.assign(sun.shadow.camera, {left: -EXT, right: EXT, top: EXT, bottom: -EXT, near: 0.5, far: 20});
@@ -154,7 +154,7 @@ export function createCessnaStage({canvas}) {
   sun.shadow.bias = -0.0003;
   sun.shadow.normalBias = 0.002;
   scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight('#fffaf2', '#d9c6a6', 0.65));
+  scene.add(new THREE.HemisphereLight('#ffffff', '#a7b8cb', 0.65));
 
   const groundMat = new THREE.ShaderMaterial({
     vertexShader: GROUND_VERT,

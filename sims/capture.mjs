@@ -1,211 +1,124 @@
 #!/usr/bin/env node
-// Frame-accurate capture of a sim page to mp4: steps window.SIM.render(t) for
-// every frame in headless Chromium, screenshots, pipes to ffmpeg, then muxes
-// a music track if given.
-//
-//   node sims/capture.mjs <name> [--config post.json] [--out teardown-out/x.mp4]
-//        [--size 1080x1350] [--dpr 1.3333] [--fps 60] [--from 0] [--to <duration>]
-//        (--size is the layout in CSS px; --dpr multiplies the output: 1080x1350
-//         at the default 4/3 gives a 1440x1800 video. Default 60 fps, crf 16.)
-//        [--music music/track.mp3 [--music-start auto|SEC] [--no-sync] [--lufs -21]] [--crf 21]
-//        [--still 12.5]   (--still: one PNG, no video)
-//        [--stills 0,4,9,14 --cols 3]               (tiled review sheet, every tile labelled t=)
-//        [--stills beats [--timeline f.json]]       (one tile per timeline beat, +0.3 s so motion settles)
-//        [--stills every:0.2 --from 3 --to 5]       (scrub a transition)
-//
-//   <name> is a sim built into teardown-out/dist, or a path to any .html
-//   that exposes window.seek(seconds) and freezes its clock on ?render
-//   (motion-effects, vox-explainer, milestone-reveal, model-showdown). An .html
-//   needs --to <seconds> unless it sets window.DURATION.
-import {spawn} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath, pathToFileURL} from 'node:url';
-import {CHROMIUM, CHROMIUM_ARGS, DIST, FFMPEG, OUT, PYTHON, playwright} from '../paths.mjs';
-
-const {chromium} = playwright();
+import {fileURLToPath} from 'node:url';
+import {spawn, execFileSync} from 'node:child_process';
+import {once} from 'node:events';
+import {CHROMIUM, CHROMIUM_ARGS, DIST, FFMPEG, FFPROBE, OUT, PYTHON, playwright} from '../paths.mjs';
+import {parseArgs, positive} from '../scripts/lib/cli.mjs';
+import {run, assertVideo} from '../scripts/lib/process.mjs';
+import {openCapture} from '../scripts/lib/capture-page.mjs';
+import {reviewTimes, sampleTimes} from './kit/timeline.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const argv = process.argv.slice(2);
-const name = argv[0];
-const opt = (k, d) => {
-  const i = argv.indexOf(`--${k}`);
-  return i === -1 ? d : argv[i + 1];
-};
-if (!name) {
-  console.error('usage: node sims/capture.mjs <name|file.html> [--config f.json] [--out f.mp4] [--music f.wav]');
-  process.exit(1);
-}
-const SEEK = name.endsWith('.html');
-const html = SEEK ? path.resolve(name) : path.join(DIST, `${name}.html`);
-const label = SEEK ? path.basename(name, '.html') : name;
-if (!fs.existsSync(html)) {
-  console.error(SEEK ? `missing ${html}` : `missing ${html}; run node sims/build.mjs ${name}`);
-  process.exit(1);
-}
-const [W, H] = opt('size', '1080x1350').split('x').map(Number);
-const config = opt('config') ? JSON.parse(fs.readFileSync(opt('config'), 'utf8')) : {};
-// --music <file> [--music-start auto|SECONDS]: analyse the track (sims/beats.py),
-// cut the window so the drop lands ~40% in, and give the beat map to the director.
-const music = opt('music');
-let beats = null;
-if (music) {
-  const dur = Number(opt('to', config.duration ?? 30)) - Number(opt('from', 0));
-  const ms = opt('music-start', 'auto');
-  const cache = path.join(OUT, 'beats', `${path.basename(music).replace(/\.[^.]+$/, '')}-${ms}-${dur}.json`);
-  fs.mkdirSync(path.dirname(cache), {recursive: true});
-  const {execFileSync} = await import('node:child_process');
-  if (!fs.existsSync(cache) || fs.statSync(cache).mtimeMs < fs.statSync(music).mtimeMs) {
-    execFileSync(PYTHON, ['-I', path.join(HERE, 'beats.py'), music, '--duration', String(dur), '--start', ms, '-o', cache], {stdio: 'inherit'});
+async function main() {
+  const {values:o, positional:[name]} = parseArgs(process.argv.slice(2),['no-sync']);
+  if (!name) throw new Error('usage: node sims/capture.mjs <name|file.html> [--out file] [--stills beats|every:0.2|0,4,8]');
+  const html = name.endsWith('.html') ? path.resolve(name) : path.join(DIST,`${name}.html`);
+  if (!fs.existsSync(html)) throw new Error(`missing ${html}; build it first`);
+  const [width,height] = (o.size || '1080x1350').split('x').map(Number);
+  if (![width,height].every(n => Number.isInteger(n) && n>0 && n<=8192)) throw new Error('invalid --size');
+  const dpr = positive(o.dpr ?? 4/3,'dpr');
+  if (dpr>4) throw new Error('dpr must be at most 4');
+  if (o.fps !== undefined && positive(o.fps,'fps')>240) throw new Error('fps must be at most 240');
+  const from = Number(o.from ?? 0);
+  if (!Number.isFinite(from) || from<0) throw new Error('from must be nonnegative');
+  if (o.to !== undefined && (!Number.isFinite(Number(o.to)) || Number(o.to)<=from)) throw new Error('to must exceed from');
+  if (o.still !== undefined && (!Number.isFinite(Number(o.still)) || Number(o.still)<0)) throw new Error('invalid still time');
+  if (o.stills?.startsWith('every:')) positive(o.stills.slice(6),'review step');
+  const config = o.config ? JSON.parse(fs.readFileSync(o.config,'utf8')) : {};
+  let musicBeats;
+  if (o.music) {
+    const duration=Number(o.to ?? config.duration ?? 30)-from;
+    const cache=path.join(OUT,'beats',`${path.basename(o.music)}-${duration}.json`);
+    fs.mkdirSync(path.dirname(cache),{recursive:true});
+    execFileSync(PYTHON,['-I',path.join(HERE,'beats.py'),o.music,'--duration',String(duration),'--start',o['music-start'] || 'auto','-o',cache],{stdio:'inherit'});
+    musicBeats=JSON.parse(fs.readFileSync(cache,'utf8'));
+    if (!o['no-sync']) config.beats=musicBeats;
   }
-  beats = JSON.parse(fs.readFileSync(cache, 'utf8'));
-  if (!opt('no-sync')) config.beats = beats;
-}
-const still = opt('still');
-const stamp = new Date().toISOString().slice(5, 16).replace(/[-:T]/g, '');
-const out = path.resolve(opt('out', path.join(OUT, still ? `${label}-${still}.png` : `${label}-${stamp}.mp4`)));
-fs.mkdirSync(path.dirname(out), {recursive: true});
-
-// Browser and GPU flags come from ../paths.mjs.
-const exe = CHROMIUM;
-const browser = await chromium.launch({
-  executablePath: exe,
-  args: CHROMIUM_ARGS,
-});
-const dpr = Number(opt('dpr', 4 / 3));
-const page = await browser.newPage({viewport: {width: W, height: H}, deviceScaleFactor: dpr});
-page.on('console', (m) => m.type() === 'error' && console.error('[page]', m.text()));
-page.on('pageerror', (e) => console.error('[page error]', e.message));
-await page.addInitScript((cfg) => {
-  window.__CAPTURE = true;
-  window.__SIM_CONFIG = cfg;
-}, config);
-await page.goto(pathToFileURL(html).href + (SEEK ? '?render' : ''));
-await page.waitForFunction(
-  (seek) => (seek ? typeof window.seek === 'function' : window.SIM && window.SIM.ready),
-  SEEK,
-  {timeout: 60000},
-);
-await page.evaluate(() => document.fonts.ready);
-const info = await page.evaluate((seek) => {
-  const gl = document.createElement('canvas').getContext('webgl2');
-  const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-  return {
-    duration: seek ? window.DURATION : window.SIM.duration,
-    fps: seek ? window.FPS : window.SIM.fps,
-    gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown',
-  };
-}, SEEK);
-console.log(`gpu: ${info.gpu}`);
-// One entry point for both contracts: a sim's SIM.render(t) or a page's seek(t).
-const draw = (t) => page.evaluate(([x, seek]) => (seek ? window.seek(x) : window.SIM.render(x)), [t, SEEK]);
-const end = Number(opt('to', info.duration));
-if (!Number.isFinite(end)) {
-  console.error('no duration: pass --to <seconds> or set window.DURATION in the page');
-  process.exit(1);
-}
-
-// --stills: a list, `beats` (every number in the timeline, +0.3 s), or `every:<step>`.
-const stillTimes = (arg) => {
-  if (arg === 'beats') {
-    const file = opt('timeline', path.join(HERE, name, 'timeline.json'));
-    const tl = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const ts = [];
-    const walk = (v, key) => {
-      if (key === 'fps' || key === 'duration') return;
-      if (typeof v === 'number') ts.push(v + 0.3);
-      else if (Array.isArray(v)) v.forEach((x) => walk(x));
-      else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
-    };
-    walk(tl);
-    return [0, ...ts];
+  const label=path.basename(name,'.html');
+  const png=o.still!==undefined || o.stills;
+  const out=path.resolve(o.out || path.join(OUT,`${label}.${png?'png':'mp4'}`));
+  if (png && !out.endsWith('.png')) throw new Error('still output must end in .png');
+  if (!png && !out.endsWith('.mp4')) throw new Error('video output must end in .mp4');
+  fs.mkdirSync(path.dirname(out),{recursive:true});
+  const extension=path.extname(out);
+  const working=path.join(path.dirname(out),`.${path.basename(out,extension)}.partial-${process.pid}${extension}`);
+  let browser, encoder;
+  let succeeded=false;
+  const silent=o.music ? working.replace(/\.mp4$/,'-silent.mp4') : working;
+  const stop = () => { encoder?.kill('SIGTERM'); void browser?.close(); };
+  process.once('SIGINT',stop); process.once('SIGTERM',stop);
+  try {
+    const {chromium}=playwright();
+    browser=await chromium.launch({executablePath:CHROMIUM,args:CHROMIUM_ARGS});
+    const {page,info,draw,assertClean}=await openCapture(browser,html,{width,height,dpr,config});
+    const fps=positive(o.fps ?? info.fps ?? 60,'fps');
+    if(fps>240)throw new Error('fps must be at most 240');
+    const end=Number(o.to ?? info.duration);
+    if (!Number.isFinite(end) || end<=from) throw new Error('pass --to or expose a positive duration');
+    console.log(`gpu: ${info.gpu}; ${width}x${height} at DPR ${dpr}`);
+    if (o.still!==undefined) {
+      if (Number(o.still)>=end) throw new Error('still must be inside the duration');
+      await draw(Number(o.still)); await page.screenshot({path:working}); assertClean();
+    } else if (o.stills) {
+      let times;
+      if (o.stills==='beats') {
+        const timeline=o.timeline || html.replace(/\.html$/,'.timeline.json');
+        times=reviewTimes(JSON.parse(fs.readFileSync(timeline,'utf8')),{from,to:end});
+      } else if (o.stills.startsWith('every:')) times=sampleTimes(from,end,Number(o.stills.slice(6)));
+      else times=o.stills.split(',').map(Number);
+      if (!times.length || times.some(t=>!Number.isFinite(t)||t<0||t>=end)) throw new Error('review times must be inside duration');
+      const dir=out.replace(/\.png$/,'')+'-frames'; fs.mkdirSync(dir,{recursive:true});
+      for (let i=0;i<times.length;i++) {
+        const t=times[i]; await draw(t);
+        await page.evaluate(text=>{
+          const el=document.createElement('div');el.id='__review_time';el.textContent=text;
+          el.style.cssText='position:fixed;right:12px;top:12px;z-index:2147483647;font:600 24px "JetBrains Mono",monospace;color:white;background:black;padding:8px';
+          document.body.appendChild(el);
+        },`t=${t.toFixed(2)} s`);
+        await page.screenshot({path:path.join(dir,`${String(i).padStart(3,'0')}.png`)});
+        await page.evaluate(()=>document.getElementById('__review_time').remove());
+        console.log(`review ${i+1}/${times.length}: t=${t.toFixed(2)}`);
+      }
+      const cols=Math.min(times.length,positive(o.cols ?? 4,'cols'));
+      await run(FFMPEG,['-v','error','-y','-framerate','1','-i',path.join(dir,'%03d.png'),'-vf',`scale=640:-2,tile=${cols}x${Math.ceil(times.length/cols)}:padding=4:color=black`,'-frames:v','1',working]);
+    } else {
+      const frames=Math.round((end-from)*fps);
+      if (!frames) throw new Error('capture has no frames');
+      encoder=spawn(FFMPEG,['-v','error','-y','-f','image2pipe','-framerate',String(fps),'-i','-','-c:v','libx264','-preset','fast','-crf',String(o.crf ?? 18),'-pix_fmt','yuv420p','-movflags','+faststart',silent],{stdio:['pipe','inherit','inherit']});
+      let encoderError;
+      const done=new Promise((resolve,reject)=>{
+        encoder.on('error',reject);
+        encoder.on('close',(code,signal)=>code===0?resolve():reject(new Error(`encoder failed (${signal || code})`)));
+      });
+      done.catch(error=>{encoderError=error;});
+      encoder.stdin.on('error',error=>{encoderError=error;});
+      await Promise.race([once(encoder,'spawn'),done]);
+      const t0=Date.now(); let lastProgress=0;
+      for (let i=0;i<frames;i++) {
+        if (encoderError) throw encoderError;
+        await draw(from+i/fps);
+        const buf=await page.screenshot({type:'jpeg',quality:97});
+        if (encoderError) throw encoderError;
+        if (!encoder.stdin.write(buf)) await Promise.race([once(encoder.stdin,'drain'),done.then(()=>{throw new Error('encoder exited early');})]);
+        if (Date.now()-lastProgress>3000) {console.log(`${new Date().toISOString()} ${i+1}/${frames} frames; ${((Date.now()-t0)/1000).toFixed(1)} s`);lastProgress=Date.now();}
+      }
+      encoder.stdin.end(); await done; assertClean();
+      assertVideo(silent,FFPROBE,{fps,duration:frames/fps});
+      if (o.music) {
+        await run(FFMPEG,['-v','error','-y','-i',silent,'-ss',String(musicBeats.start),'-i',o.music,'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-af',`loudnorm=I=${Number(o.lufs ?? -21)}:TP=-3`,'-shortest','-movflags','+faststart',working]);
+        assertVideo(working,FFPROBE,{fps,duration:frames/fps,audio:true});fs.rmSync(silent);
+      }
+    }
+    if (!fs.existsSync(working)||!fs.statSync(working).size) throw new Error('output missing or empty');
+    fs.renameSync(working,out);
+    succeeded=true;console.log(`wrote ${out}`);
+  } finally {
+    process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);
+    if (encoder && encoder.exitCode===null) {encoder.kill('SIGTERM');await once(encoder,'close').catch(()=>{});}
+    await browser?.close();
+    if (!succeeded) {for (const file of new Set([working,silent])) fs.rmSync(file,{force:true});}
   }
-  if (arg.startsWith('every:')) {
-    const step = Number(arg.slice(6));
-    const ts = [];
-    for (let t = Number(opt('from', 0)); t <= end + 1e-6; t += step) ts.push(t);
-    return ts;
-  }
-  return arg.split(',').map(Number);
-};
-
-const stills = opt('stills');
-if (stills) {
-  const ts = [...new Set(stillTimes(stills).map((t) => Math.min(Math.max(t, 0), end - 1 / 120).toFixed(2)))]
-    .map(Number)
-    .sort((a, b) => a - b);
-  const dir = out.replace(/\.(png|mp4)$/, '') + '-frames';
-  fs.mkdirSync(dir, {recursive: true});
-  for (const [i, t] of ts.entries()) {
-    await draw(t);
-    // The t= label goes into the DOM for the screenshot only, so no ffmpeg font setup is needed.
-    await page.evaluate((txt) => {
-      const el = document.createElement('div');
-      el.id = '__t';
-      el.textContent = txt;
-      el.style.cssText =
-        'position:fixed;right:12px;top:12px;z-index:2147483647;font:600 28px monospace;color:#fff;background:rgba(0,0,0,.65);padding:4px 10px;border-radius:4px';
-      document.body.appendChild(el);
-    }, `t=${t.toFixed(2)}`);
-    await page.screenshot({path: path.join(dir, `${String(i).padStart(3, '0')}.png`)});
-    await page.evaluate(() => document.getElementById('__t')?.remove());
-  }
-  await browser.close();
-  const cols = Math.min(ts.length, Number(opt('cols', 3)));
-  const sheet = out.endsWith('.png') ? out : out.replace(/\.mp4$/, '') + '-sheet.png';
-  const tw = Math.round(W * 0.4);
-  const th = Math.round(H * 0.4);
-  await new Promise((r) =>
-    spawn(FFMPEG, ['-loglevel', 'error', '-y', '-framerate', '1', '-i', path.join(dir, '%03d.png'),
-      '-vf', `scale=${tw}:${th},tile=${cols}x${Math.ceil(ts.length / cols)}:padding=4:color=0x333333`, '-frames:v', '1', sheet],
-      {stdio: 'inherit'}).on('close', r),
-  );
-  console.log(`→ ${sheet}  (full frames in ${dir})`);
-  process.exit(0);
 }
-
-if (still !== undefined) {
-  await draw(Number(still));
-  await page.screenshot({path: out});
-  await browser.close();
-  console.log(`→ ${out}`);
-  process.exit(0);
-}
-
-const fps = Number(opt('fps', 60));
-const from = Number(opt('from', 0));
-const to = end;
-const frames = Math.round((to - from) * fps);
-const silent = music ? out.replace(/\.mp4$/, '-silent.mp4') : out;
-
-const ff = spawn(
-  FFMPEG,
-  ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', String(opt('crf', 16)), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', silent],
-  {stdio: ['pipe', 'inherit', 'inherit']},
-);
-const t0 = Date.now();
-for (let i = 0; i < frames; i++) {
-  await draw(from + i / fps);
-  const buf = await page.screenshot({type: 'jpeg', quality: 97});
-  if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
-  if (i % fps === 0) process.stdout.write(`\r${i}/${frames} frames  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-}
-ff.stdin.end();
-await new Promise((r) => ff.on('close', r));
-await browser.close();
-console.log(`\r${frames}/${frames} frames  ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-
-if (music) {
-  await new Promise((r, j) =>
-    spawn(
-      FFMPEG,
-      ['-loglevel', 'error', '-y', '-i', silent, '-ss', String(beats.start), '-i', music, '-map', '0:v', '-map', '1:a',
-        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-af', `loudnorm=I=${opt('lufs', -21)}:TP=-3,afade=t=in:d=0.04,afade=t=out:st=${(to - from - 0.6).toFixed(2)}:d=0.6`,
-        '-shortest', '-movflags', '+faststart', out],
-      {stdio: 'inherit'},
-    ).on('close', (c) => (c === 0 ? r() : j(new Error('mux failed')))),
-  );
-  fs.rmSync(silent);
-}
-console.log(`→ ${out}`);
+main().catch(error=>{console.error(error.message);process.exitCode=1;});

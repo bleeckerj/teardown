@@ -10,17 +10,10 @@ import {footLift} from './jansen.js';
 import {createBeestStage} from './stage.js';
 
 // the foot traces are off in this cut (no trace events); the console keeps the TRACE FEET button for the live page
-export const SCRIPT = [
-  {t: 0, view: 'cine'},
-  {t: 3.4, iso: 1, view: 'leg'},
-  {t: 9.6, iso: 0, view: 'front'},
-  {t: 13.0, wind: [6, 12.5, 1.6]},
-  {t: 16.8, view: 'side'},
-  {t: 21.0, view: 'top'},
-  {t: 25.8, view: 'cine'},
-];
-export const DURATION = 30.7;
-export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'beestsim', subtitle: ''}, director: {enabled: false}, watermark: ''};
+import TIMELINE from '../strandbeest-film/timeline.json' with {type: 'json'};
+import {SCRIPT, DURATION, windAt, rpsAt, thetaAt, flowAt, HISTORY_START} from './timing.js';
+export {SCRIPT, DURATION, windAt, rpsAt, thetaAt, flowAt, HISTORY_START};
+export const DEFAULTS = {duration: DURATION, fps: TIMELINE.fps, theme: 'light', hud: {enabled: false, title: 'beestsim', subtitle: ''}, director: {enabled: false}, watermark: ''};
 export const HERO = {st: 0, side: 0};
 const D2R = Math.PI / 180;
 const smoother = (x) => {
@@ -28,42 +21,6 @@ const smoother = (x) => {
   return u * u * u * (u * (u * 6 - 15) + 10);
 };
 const ss = (a, b, t) => smoother((t - a) / (b - a));
-
-// ------------------------------------------------------------ wind, crank and the distance the wind has run
-const WIND_EV = SCRIPT.find((e) => e.wind);
-export const windAt = (t) => {
-  const [w0, w1, dur] = WIND_EV.wind;
-  const base = w0 + (w1 - w0) * ss(WIND_EV.t, WIND_EV.t + dur, t);
-  return base + 0.35 * Math.sin(t * 0.9) + 0.2 * Math.sin(t * 2.3 + 1);
-};
-// the crank's turn rate for a wind: 0.42 rev/s at 6 m/s, rising slower than the wind
-export const rpsAt = (w) => 0.42 * Math.pow(Math.max(0.5, w) / 6, 0.75);
-const T0 = -16;
-const DT = 1 / 240;
-const NTAB = Math.ceil((DURATION + 2 - T0) / DT);
-const TH = new Float64Array(NTAB + 1);
-const FLOW = new Float64Array(NTAB + 1);
-{
-  // integrate from t = 0 both ways so theta(0) = 0 and the body starts at the origin
-  const i0 = Math.round(-T0 / DT);
-  for (let i = i0 + 1; i <= NTAB; i++) {
-    const t = T0 + (i - 0.5) * DT;
-    TH[i] = TH[i - 1] + rpsAt(windAt(t)) * Math.PI * 2 * DT;
-    FLOW[i] = FLOW[i - 1] + windAt(t) * DT;
-  }
-  for (let i = i0 - 1; i >= 0; i--) {
-    const t = T0 + (i + 0.5) * DT;
-    TH[i] = TH[i + 1] - rpsAt(windAt(t)) * Math.PI * 2 * DT;
-    FLOW[i] = FLOW[i + 1] - windAt(t) * DT;
-  }
-}
-const lookup = (A, t) => {
-  const u = Math.min(NTAB - 1e-6, Math.max(0, (t - T0) / DT));
-  const i = Math.floor(u);
-  return A[i] + (A[i + 1] - A[i]) * (u - i);
-};
-export const thetaAt = (t) => lookup(TH, t);
-export const flowAt = (t) => lookup(FLOW, t);
 
 // ------------------------------------------------------------ operator state
 const evAt = (key, t, init = 0) => {
@@ -90,7 +47,7 @@ export const traceState = (t) => ({
 });
 export const ISO_T = SCRIPT.find((e) => e.iso === 1).t;
 // the hero's letters come up one by one, starting 0.9 s after the leg is isolated
-export const labelTimes = (start) => LABELS.map((_, i) => start + 0.9 + i * 0.3);
+export const labelTimes = (start) => LABELS.map((_, i) => start + TIMELINE.labels.delay + i * TIMELINE.labels.interval);
 
 // ------------------------------------------------------------ views
 const heroZ = legZ(HERO.st, HERO.side) * S;
@@ -131,7 +88,7 @@ export function footprints(bodyPos, t1 = DURATION) {
     for (let side = 0; side < 2; side++) {
       let on = false;
       let t0 = 0;
-      for (let t = T0; t <= t1; t += 1 / 120) {
+      for (let t = HISTORY_START; t <= t1; t += 1 / 120) {
         const ps = thetaAt(t) + phaseOf(st);
         const lift = footLift(side ? Math.PI - ps : ps);
         if (!on && lift < 0.5) {

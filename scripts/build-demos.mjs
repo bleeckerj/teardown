@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {run} from './lib/process.mjs';
+import {DIST} from '../paths.mjs';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+await run(process.execPath,[path.join(root,'sims/build.mjs')]);
+fs.mkdirSync(DIST,{recursive:true});
+fs.copyFileSync(path.join(root,'demos/index.html'),path.join(DIST,'index.html'));
+console.log(`Gallery: ${path.join(DIST,'index.html')}`);

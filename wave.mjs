@@ -29,14 +29,7 @@ const H = 280;
 const probed = Number(execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', input]).toString());
 const tl = timelinePath ? JSON.parse(fs.readFileSync(timelinePath, 'utf8')) : {duration: probed};
 tl.duration ??= probed;
-const beats = [];
-const walk = (v, key) => {
-  if (key === 'fps' || key === 'duration') return;
-  if (typeof v === 'number') beats.push(v);
-  else if (Array.isArray(v)) v.forEach((x) => walk(x));
-  else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k));
-};
-walk(tl);
+const beats = (tl.events || []).map(event => event.t);
 
 const marks = [...new Set(beats)]
   .map((t) => `drawbox=x=${Math.round((t / tl.duration) * W)}:y=0:w=2:h=ih:color=0xD97757@0.9:t=fill`)

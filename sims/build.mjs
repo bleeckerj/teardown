@@ -17,7 +17,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {DEPS, DIST, fromDeps} from '../paths.mjs';
+import {DEPS, DIST as DEFAULT_DIST, fromDeps} from '../paths.mjs';
+
+import {parseArgs} from '../scripts/lib/cli.mjs';
+import {validateTimeline} from './kit/timeline.js';
+const {values, positional} = parseArgs(process.argv.slice(2));
+const DIST = values['out-dir'] ? path.resolve(values['out-dir']) : DEFAULT_DIST;
 
 const esbuild = fromDeps('esbuild');
 
@@ -37,8 +42,8 @@ const FONTS = [400, 600, 700].map(font).join('\n') +
   `\n@font-face{font-family:'Inter';font-weight:100 900;font-style:normal;font-display:block;src:url(data:font/woff2;base64,${inter}) format('woff2');}`;
 const KIT_CSS = fs.readFileSync(path.join(HERE, 'kit/style.css'), 'utf8');
 
-const names = process.argv.slice(2).length
-  ? process.argv.slice(2)
+const names = positional.length
+  ? positional
   : fs
       .readdirSync(HERE)
       .filter((d) => fs.existsSync(path.join(HERE, d, 'main.js')));
@@ -108,7 +113,8 @@ for (const arg of names) {
     logLevel: 'warning',
   });
   const js = res.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
-  const css = fs.existsSync(path.join(dir, 'style.css')) ? fs.readFileSync(path.join(dir, 'style.css'), 'utf8') : '';
+  const styleFiles = [path.join(dir, 'style.css'), ...(bcfg.styles || []).map(file => path.resolve(dir, file))];
+  const css = styleFiles.filter(file => fs.existsSync(file)).map(file => fs.readFileSync(file, 'utf8')).join('\n');
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -131,6 +137,11 @@ ${js}
 `;
   const out = path.join(DIST, `${name}.html`);
   fs.writeFileSync(out, html);
+  const timelineFile = path.join(dir, 'timeline.json');
+  if (fs.existsSync(timelineFile)) {
+    validateTimeline(JSON.parse(fs.readFileSync(timelineFile, 'utf8')));
+    fs.copyFileSync(timelineFile, path.join(DIST, `${name}.timeline.json`));
+  }
   const listFile = path.join(DIST, `${name}.assets.json`);
   assets.push(...(bcfg.files || []).map((f) => path.join(DEPS, f)));
   if (assets.length) {

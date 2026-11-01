@@ -2,7 +2,7 @@
 
 A Codex skill for building interactive 3D explainers of mechanical systems. Open a cutaway, isolate a part, change an input, and follow the readouts calculated from the moving mechanism.
 
-Five examples are included: a V8 four-stroke engine, Cessna 337 landing gear, a Strandbeest walking linkage, an adjustable slider-crank tutorial, and a planetary gearbox. The first four have live and film entrypoints; the planetary gearbox is interactive. A gallery opens the live demos, and the slider-crank has a complete 20-second reference-film workflow.
+Six examples are included: a V8 four-stroke engine, Cessna 337 landing gear, a Strandbeest walking linkage, an adjustable slider-crank tutorial, a planetary gearbox, and the Mellis HB-7 robotic bee. The first four have live and film entrypoints; the gearbox and bee are interactive. A gallery opens the live demos, and the slider-crank has a complete 20-second reference-film workflow.
 
 ## Install
 
@@ -27,6 +27,8 @@ Node 20.10 or newer is required. FFmpeg, FFprobe, and Python support film and so
 
 > Use $teardown to explain a planetary gearbox. Let me turn the input shaft, lock the ring gear, and see the output speed.
 
+> Use $teardown to build a robotic bee with articulated wings and legs, adjustable wingbeat frequency and amplitude, assembly isolation, exploded and cutaway views, live instrument panels, and a scrub-able flight timeline.
+
 > Show how a mechanical watch escapement works as an interactive 3D mechanism.
 
 > Export the slider-crank tour as a 20-second film with procedural sound.
@@ -41,12 +43,15 @@ npm run preview
 npm test
 npm run test:browser
 npm run test:planetary
+npm run test:bee
 npm run render:sample
 ```
 
 The gallery is `teardown-out/dist/index.html`. Each live and film page bundles Three.js and fonts for offline use. The reference film is `teardown-out/exports/slider-crank.mp4`; edit `sims/slider-crank-shared` to change its source. Rebuild generated output after editing.
 
 Open `teardown-out/dist/planetary-live.html` for the gearbox. Drag the red sun, use the input-angle slider, or step the shaft by 15 degrees. The ring starts locked: a 60 rpm sun produces a 15 rpm blue carrier. Unlock the ring to set a second speed; the “Hold output still” preset uses a 60 rpm sun and a −20 rpm ring. Front and three-quarter views, a lifted carrier, pause, reset, and keyboard controls support examination. Animation plays at quarter speed while readouts show the calculated rates at the selected settings. Edit `sims/planetary-shared` and rebuild with `node sims/build.mjs planetary-live`.
+
+Open `teardown-out/dist/bee-live.html` for Mellis HB-7. Its four wings and six articulated legs sit between numbered instrument panels. Adjust wingbeat frequency and amplitude, isolate an assembly or individual leg, expose the wing-root drive, separate the shells, and scrub the 24-second flight. Manual interaction takes control from the guided inspection; Resume tour restores it. Playback starts at 0.2×. Edit `sims/bee-shared` and `sims/bee-live/timeline.json`, then rebuild with `node sims/build.mjs bee-live`. Sources, dimensions, the preset flight path, and power estimates are explained in [notes/robotic-bee.md](notes/robotic-bee.md).
 
 The preview command uses Server Control, agent origin, a two-hour lifetime, and an all-interface listener. Verify the actual loopback and active LAN URLs and page assets before handing it over. Inspect, logs, stop, and restart controls remain available in Server Control.
 

@@ -1,0 +1,16 @@
+{
+  "duration": 24,
+  "fps": 60,
+  "events": [
+    {"t":0,"view":"hero","isolate":"all","cutaway":false,"explode":0,"title":"Preflight / six feet planted"},
+    {"t":2,"view":"hero","isolate":"all","cutaway":false,"explode":0,"title":"Take-off / wings into motion"},
+    {"t":6,"view":"hero","isolate":"all","cutaway":false,"explode":0,"title":"Hover / four wings, one beat"},
+    {"t":9,"view":"head","isolate":"head","cutaway":false,"explode":0,"title":"Optics / articulated head"},
+    {"t":11,"view":"drive","isolate":"drive","cutaway":true,"explode":0,"title":"Transmission / slider to wing root"},
+    {"t":13,"view":"top","isolate":"wings","cutaway":false,"explode":0,"title":"Translate / fore and hind strokes"},
+    {"t":16,"view":"legs","isolate":"legs","cutaway":false,"explode":0,"title":"Landing gear / six articulated legs"},
+    {"t":19,"view":"hero","isolate":"all","cutaway":false,"explode":1,"title":"Assembly / shell and structure"},
+    {"t":21,"view":"hero","isolate":"all","cutaway":false,"explode":0,"title":"Approach / legs deploy"},
+    {"t":23.5,"view":"hero","isolate":"all","cutaway":false,"explode":0,"title":"Touchdown / six feet return"}
+  ]
+}

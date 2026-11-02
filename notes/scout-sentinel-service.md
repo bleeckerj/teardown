@@ -10,6 +10,14 @@ The image shows two legs. Its catalog alt text says four legs; visual inspection
 
 The leaping-deer vector path comes from Simple Icons, `icons/johndeere.svg`, blob `b8391f450fac5de21c6096e9cbda4e7a3d91754b`, https://github.com/simple-icons/simple-icons/blob/develop/icons/johndeere.svg. Local treatment uses a green path on a yellow background. The source association is saved in `references/assets/scout-sentinel.source.json`. Trademark ownership remains with John Deere. The interface supplies no manufacturer documentation or device connection.
 
+## Surface and geometry rendering
+
+The renderer uses sloped, beveled armor plates, recessed optical assemblies, rounded cast pivots, layered steel linkages, split toe shoes, hydraulic fittings, and corrugated roof conduit. The model remains articulated geometry through every inspection state. The source photograph is displayed only in the complete reference drawer.
+
+`surfaces.js` creates repeatable paint color, roughness, and micro-bump textures with fine scratches and primer chips. `parts.js` supplies coated paint, brushed steel, polished rods, rubber, glass, and painted markings. Guard decals retain their proportions and face upward along the descending links. `hardware.js` batches hex heads, washers, and sockets as instanced geometry. `lighting.js` builds an offline studio reflection environment, directional fill, and filtered variance shadows. `rendering.js` combines ground-truth ambient occlusion, tone mapping, and morphological antialiasing. Its transparent background composites onto the white interface without tone-mapping white into gray. Reduced rendering quality omits the occlusion pass.
+
+The source-angle camera shows the broader side face and leg castings seen in the photograph. The chosen hip height is 25.3 scene units, lowered from the initial 27-unit teaching layout to reproduce the bent stance. Both legs still use the same inverse-kinematics solution for geometry and instruments. Paused views redraw only after interaction, resize, or an explicit timeline seek.
+
 ## Bench dimensions and mechanics
 
 All numeric dimensions below are chosen teaching inputs. The source image supplies no engineering drawing or physical scale.
@@ -19,6 +27,7 @@ All numeric dimensions below are chosen teaching inputs. The source image suppli
 | Scene scale | 0.05 m per scene unit |
 | Thigh / shank | 12.7 / 13.4 scene units |
 | Hip spacing | 12.4 scene units |
+| Hip height | 25.3 scene units |
 | Cylinder barrel | 6.2 scene units |
 | Assumed bore | 55 mm |
 | External test load | 1800 N |

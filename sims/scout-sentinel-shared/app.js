@@ -91,9 +91,9 @@ export async function run(){
     advanceTest(seconds){takeOver();session=advanceTest(session,params,seconds);if(!session.testRunning)paused=true;render();},
     getReport:()=>({params:{...params},session:structuredClone(activeSession),dataSource:'Bench model'})};
   render(true);if(capture)return;
-  let previousTime=performance.now();function loop(now){const dt=Math.max(0,Math.min((now-previousTime)/1000,0.1));previousTime=now;
+  let previousTime=performance.now();function loop(now){const dt=Math.max(0,Math.min((now-previousTime)/1000,0.1)),wasRunning=!paused;previousTime=now;
     if(!paused){if(mode==='guide'){const stop=Math.min(80,(Math.floor((guideTime+0.0001)/10)+1)*10),next=guideTime+dt*params.playback;if(next>=stop){guideTime=stop;paused=true;}else guideTime=next;}
       else if(session.testRunning){session=advanceTest(session,params,dt*params.playback);if(!session.testRunning)paused=true;}}
-    render();requestAnimationFrame(loop);
+    if(wasRunning)render();requestAnimationFrame(loop);
   }requestAnimationFrame(loop);
 }

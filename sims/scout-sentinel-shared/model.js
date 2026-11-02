@@ -1,4 +1,4 @@
-export const DIMENSIONS=Object.freeze({thigh:12.7,shank:13.4,hipY:27,ankleY:3.2,hipX:6.2,footZ:2.8,scale:0.05,lift:3,barrel:6.2});
+export const DIMENSIONS=Object.freeze({thigh:12.7,shank:13.4,hipY:25.3,ankleY:3.2,hipX:6.2,footZ:2.8,scale:0.05,lift:3,barrel:6.2});
 export const DEFAULTS=Object.freeze({load:1800,leak:0.16,healthyLeak:0.0015,tolerance:6,command:50,duration:8,bore:0.055,stiffness:22000,playback:0.65});
 export const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export const degrees=v=>v*180/Math.PI;

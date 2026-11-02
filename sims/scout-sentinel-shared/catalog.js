@@ -9,7 +9,7 @@ export const PARTS=Object.freeze([
   {id:'lh-guard',item:'08',name:'LH knee guard',qty:1,tool:'Guard access',note:'Restore the guard before powered testing.'},
   {id:'pin',item:'09',name:'Illustration retaining pin',qty:1,tool:'Pin support',note:'Retain the pin before reconnecting the bench line.'},
   {id:'seal',item:'10',name:'Actuator sealing surfaces',qty:1,tool:'Section inspection',note:'Exposed by the cylinder section view.'},
-  {id:'lh-foot',item:'11',name:'LH foot + ankle',qty:1,tool:'Contact inspection',note:'Three toe shoes and ankle links.'},
+  {id:'lh-foot',item:'11',name:'LH foot + ankle',qty:1,tool:'Contact inspection',note:'Split toe shoes, rocker, and ankle links.'},
   {id:'rh-foot',item:'12',name:'RH foot + ankle',qty:1,tool:'Contact inspection',note:'Healthy foot geometry reference.'},
   {id:'rh-cylinder',item:'13',name:'RH knee actuator',qty:1,tool:'Hold-test fixture',note:'Healthy actuator pressure and travel.'},
   {id:'rh-guard',item:'14',name:'RH knee guard',qty:1,tool:'Visual inspection',note:'Healthy reference guard; the repair case concerns the LH actuator.'},

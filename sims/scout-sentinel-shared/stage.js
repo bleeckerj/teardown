@@ -6,7 +6,6 @@ import {createLegs} from './legs.js';
 import {finishHardware} from './hardware.js';
 import {createLighting} from './lighting.js';
 import {createRendering} from './rendering.js';
-import {createSupports} from './supports.js';
 const VIEWS={source:[83,23,61],front:[0,10,103],side:[103,13,0],rear:[-45,21,-89],underside:[35,-54,74]};
 export async function createStage(canvas,logoURL){
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setClearColor(0x000000,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
@@ -17,7 +16,7 @@ export async function createStage(canvas,logoURL){
   const logoCanvas=document.createElement('canvas');logoCanvas.width=logoCanvas.height=256;logoCanvas.getContext('2d').drawImage(logoImage,0,0,256,256);
   const texture=new THREE.CanvasTexture(logoCanvas);texture.colorSpace=THREE.SRGBColorSpace;
   const m=createMaterials(texture),actor=new THREE.Group(),parts={};scene.add(actor);
-  const body=createBody(actor,m,parts),legs=createLegs(actor,m,parts),supports=createSupports(scene,m);finishHardware();
+  const body=createBody(actor,m,parts),legs=createLegs(actor,m,parts);finishHardware();
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(250,250),new THREE.ShadowMaterial({opacity:.12}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.position.y=0;scene.add(ground);
   const outline=new THREE.Box3Helper(new THREE.Box3(),0xc3a200);outline.material.depthTest=false;outline.material.transparent=true;outline.material.opacity=.62;outline.renderOrder=10;scene.add(outline);
   const rendering=createRendering(renderer,scene,camera);
@@ -26,11 +25,10 @@ export async function createStage(canvas,logoURL){
   function update(f,s,d){
     actor.position.y=f.lift;const delta=f.lift-lastLift;camera.position.y+=delta;controls.target.y+=delta;lastLift=f.lift;
     for(const object of Object.values(parts))object.visible=true;
-    body.update(s,d);legs.update(f,s,d);supports.visible=s.supported;
+    body.update(s,d);legs.update(f,s,d);
     if(d.isolate!=='all'){
       const target=objectFor(d.isolate),isAncestor=(a,b)=>{for(let p=b.parent;p;p=p.parent)if(p===a)return true;return false;};
       for(const object of Object.values(parts))object.visible=object===target||isAncestor(object,target)||isAncestor(target,object);
-      supports.visible=false;
     }
     actor.updateMatrixWorld(true);selection=d.selected;explode=d.explode;
     outline.box.setFromObject(objectFor(selection));outline.visible=d.highlight;ground.visible=d.isolate==='all'&&d.view!=='underside';controls.update();

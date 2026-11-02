@@ -18,6 +18,8 @@ The renderer uses sloped, beveled armor plates, recessed optical assemblies, rou
 
 The source-angle camera shows the broader side face and leg castings seen in the photograph. The chosen hip height is 25.3 scene units, lowered from the initial 27-unit teaching layout to reproduce the bent stance. Both legs still use the same inverse-kinematics solution for geometry and instruments. Paused views redraw only after interaction, resize, or an explicit timeline seek.
 
+The robot has exactly two legs. Service support is an operator-confirmed workflow prerequisite; support posts and stands are omitted from the 3D scene.
+
 ## Bench dimensions and mechanics
 
 All numeric dimensions below are chosen teaching inputs. The source image supplies no engineering drawing or physical scale.
